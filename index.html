@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+    <meta charset="UTF-M-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modelos de Integración Curricular</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutral -->
+    <!-- Application Structure Plan: La aplicación está diseñada como un panel de control interactivo de una sola página. La navegación principal se basa en tres pestañas (IA, Sostenibilidad, Power Skills) que controlan una única área de contenido dinámico. Esta estructura fue elegida para permitir al usuario (un estratega académico) comparar directamente los modelos y enfoques de los tres pilares sin perder el contexto. Al hacer clic en una pestaña, JavaScript oculta el contenido de los otros pilares y muestra solo el seleccionado, permitiendo una exploración enfocada. Debajo de esta sección de pestañas, se incluye una visualización de gráfico de radar interactivo. Este gráfico sintetiza el análisis, permitiendo al usuario seleccionar un programa (MBM, M.Bus.An., MBA) y ver visualmente el "enfoque" relativo de cada pilar para ese programa. Esta arquitectura combina exploración temática (pestañas) con una síntesis visual interactiva (gráfico), facilitando la comprensión y la toma de decisiones. -->
+    <!-- Visualization & Content Choices: 
+        1. Report Info: Los 3 pilares (IA, Sostenibilidad, Power Skills) como temas centrales.
+           Goal: Navegación principal, exploración temática.
+           Viz/Presentation: Pestañas interactivas (Botones HTML/Tailwind).
+           Interaction: Al hacer clic, JS alterna la visibilidad (propiedad 'hidden') de los bloques de contenido correspondientes.
+           Justification: Es el método más intuitivo para segmentar los 3 temas principales del informe en una SPA.
+        2. Report Info: 2-3 "Modelos de Integración" y "Casos de Uso" por pilar.
+           Goal: Presentar los hallazgos de la investigación de manera organizada.
+           Viz/Presentation: Tarjetas de contenido (HTML/Tailwind) dentro de una cuadrícula de 2 columnas.
+           Interaction: Estático (lectura).
+           Justification: Las tarjetas agrupan visualmente cada "Modelo" con sus "Casos de Uso", facilitando la lectura.
+        3. Report Info: "Enfoque de Integración Diferenciado" por programa (MBM, M.Bus.An., MBA) para cada pilar.
+           Goal: Comparar la estrategia de aplicación para los 3 programas objetivo.
+           Viz/Presentation: Cuadrícula de 3 columnas (HTML/Tailwind).
+           Interaction: Estático (lectura).
+           Justification: Una cuadrícula de 3 columnas es la forma más directa de comparar los enfoques para los tres programas uno al lado del otro.
+        4. Report Info: Síntesis del "enfoque" de los 3 pilares en los 3 programas.
+           Goal: Visualizar la intensidad relativa de cada pilar por programa.
+           Viz/Presentation: Gráfico de Radar (Chart.js Canvas).
+           Interaction: Un menú desplegable (`<select>`) permite al usuario elegir un programa. JS actualiza los datos del gráfico de radar (`chart.update()`) dinámicamente.
+           Justification: Un gráfico de radar es ideal para comparar múltiples variables (IA, Sostenibilidad, Power Skills) en un solo objeto (el programa). La interactividad lo hace una herramienta de análisis.
+        5. Library/Method: Chart.js (Canvas) se utiliza para el gráfico de radar. El resto de las interacciones (pestañas, actualizaciones de contenido) se manejan con Vanilla JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f6; 
+        }
+        .chart-container {
+            position: relative;
+            margin: auto;
+            height: 320px; 
+            width: 100%;
+            max-width: 450px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+            border-bottom: 4px solid transparent;
+        }
+        .nav-button.active {
+            border-bottom-color: #f59e0b; 
+            color: #1c1917; 
+        }
+        .nav-button:not(.active) {
+            color: #78716c; 
+        }
+    </style>
+</head>
+<body class="text-stone-800 antialiased">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+
+        <header class="text-center mb-10">
+            <img src="https://fr.zone-secure.net/149562/1176467.png" alt="Logo Institucional" class="h-16 md:h-20 mx-auto mb-6" onerror="this.style.display='none'; this.nextSibling.style.marginTop='0';">
+            <h1 class="text-4xl md:text-5xl font-bold text-stone-900 mb-2">Modelos de Integración Curricular</h1>
+            <p class="text-xl text-stone-600">Análisis de implementación para IA, Sostenibilidad y Power Skills</p>
+        </header>
+
+        <main>
+            <section id="navegacion-pilares" class="mb-8">
+                <div class="bg-white rounded-lg shadow-sm p-4">
+                    <nav class="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-8">
+                        <button class="nav-button active text-lg font-semibold py-3 px-4" data-pillar="ia">
+                            1. Inteligencia Artificial
+                        </button>
+                        <button class="nav-button text-lg font-semibold py-3 px-4" data-pillar="sostenibilidad">
+                            2. Sostenibilidad
+                        </button>
+                        <button class="nav-button text-lg font-semibold py-3 px-4" data-pillar="power-skills">
+                            3. Power Skills
+                        </button>
+                    </nav>
+                </div>
+            </section>
+
+            <section id="contenido-pilares">
+                <div id="content-ia" class="pillar-content space-y-12">
+                    <div class="p-6 md:p-8 bg-white rounded-lg shadow-lg">
+                        <h2 class="text-3xl font-bold mb-4 text-amber-700">Pilar 1: Inteligencia Artificial</h2>
+                        <p class="text-lg text-stone-700 mb-8">
+                            La integración de la IA no se concibe como una materia aislada, sino como un habilitador transversal (un "co-piloto cognitivo") que transforma la pedagogía central. El objetivo es mover a los estudiantes de ser meros usuarios de herramientas a ser estrategas que evalúan, implementan y lideran con IA.
+                        </p>
+                        
+                        <h3 class="text-2xl font-semibold mb-6">Modelos de Integración</h3>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+                            <div class="border border-stone-200 rounded-lg p-6">
+                                <h4 class="text-xl font-bold mb-2">IA como Co-piloto Cognitivo Transversal</h4>
+                                <p class="mb-4 text-stone-600">Este modelo integra la IA (especialmente GenAI) en el núcleo de asignaturas tradicionales (Finanzas, Marketing, Operaciones). Los estudiantes la usan para acelerar el análisis de casos, generar escenarios y auditar código o análisis financieros.</p>
+                                <span class="font-semibold text-sm text-stone-800">Casos de Uso Clave:</span>
+                                <ul class="list-disc list-inside ml-1 text-stone-600">
+                                    <li><span class="font-medium">MIT Sloan:</span> Integración en "AI Policy and Practice" y uso en laboratorios de finanzas.</li>
+                                    <li><span class="font-medium">Wharton:</span> "Generative AI Lab" con prompts y aplicaciones específicas para cada disciplina de negocio.</li>
+                                </ul>
+                            </div>
+                            <div class="border border-stone-200 rounded-lg p-6">
+                                <h4 class="text-xl font-bold mb-2">IA para la Decisión Estratégica y Simulación</h4>
+                                <p class="mb-4 text-stone-600">En lugar de solo productividad, este modelo usa la IA para simular decisiones complejas de C-Suite. Se enfoca en el debate ético, el impacto en la fuerza laboral y el diseño de la transformación organizacional impulsada por la IA.</p>
+                                <span class="font-semibold text-sm text-stone-800">Casos de Uso Clave:</span>
+                                <ul class="list-disc list-inside ml-1 text-stone-600">
+                                    <li><span class="font-medium">HBS:</span> Uso de IA en simulaciones del "Case Method" para probar decisiones estratégicas en tiempo real.</li>
+                                    <li><span class="font-medium">INSEAD:</span> El centro "AI for Business Value" enfocado en la estrategia de implementación y el ROI de la IA.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <h3 class="text-2xl font-semibold mb-6">Enfoque de Integración Diferenciado (IA)</h3>
+                        <p class="text-stone-700 mb-6">Cada programa debe adoptar la IA con un objetivo pedagógico distinto, alineado con la madurez profesional del estudiante.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="bg-amber-50 rounded-lg p-6">
+                                <h4 class="text-lg font-bold text-amber-900 mb-2">MBM (Jump Start)</h4>
+                                <p class="text-amber-800">El enfoque es el <span class="font-bold">dominio de la herramienta</span>. Usar la IA para acelerar la investigación, el análisis de casos y la generación de entregables. <br><b class="mt-2 block">Meta: Aprender a "hacer más rápido".</b></p>
+                            </div>
+                            <div class="bg-stone-100 rounded-lg p-6">
+                                <h4 class="text-lg font-bold text-stone-900 mb-2">M. Business Analytics (Data Leaders)</h4>
+                                <p class="text-stone-800">El enfoque es la <span class="font-bold">evaluación y el prompting avanzado</span>. Usar la IA para validar modelos de datos, identificar sesgos y traducir hallazgos técnicos a lenguaje de negocio. <br><b class="mt-2 block">Meta: Aprender a "hacerlo mejor/más preciso".</b></p>
+                            </div>
+                            <div class="bg-stone-800 text-white rounded-lg p-6">
+                                <h4 class="text-lg font-bold text-stone-100 mb-2">MBA (Strategic Leaders)</h4>
+                                <p class="text-stone-200">El enfoque es la <span class="font-bold">estrategia y la ética</span>. Usar la IA para simular decisiones estratégicas, debatir el impacto en la fuerza laboral y diseñar la transformación organizacional. <br><b class="mt-2 block">Meta: Aprender a "decidir y liderar con IA".</b></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="content-sostenibilidad" class="pillar-content space-y-12 hidden">
+                    <div class="p-6 md:p-8 bg-white rounded-lg shadow-lg">
+                        <h2 class="text-3xl font-bold mb-4 text-green-700">Pilar 2: Sostenibilidad</h2>
+                        <p class="text-lg text-stone-700 mb-8">
+                            La sostenibilidad ha evolucionado de ser un tema ético o de "RSE" a ser una métrica central de rendimiento financiero y riesgo estratégico (ESG). La integración debe reflejar esta madurez, conectando el impacto social y ambiental directamente con la valoración financiera y los modelos de negocio.
+                        </p>
+
+                        <h3 class="text-2xl font-semibold mb-6">Modelos de Integración</h3>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+                            <div class="border border-stone-200 rounded-lg p-6">
+                                <h4 class="text-xl font-bold mb-2">Sostenibilidad como Métrica de Rendimiento (ESG)</h4>
+                                <p class="mb-4 text-stone-600">Este modelo integra la sostenibilidad de forma cuantitativa. Se enseña a los estudiantes a medir, reportar y auditar métricas ESG (ambientales, sociales y de gobernanza) y a vincularlas con el rendimiento financiero, el costo de capital y la valoración de la empresa.</p>
+                                <span class="font-semibold text-sm text-stone-800">Casos de Uso Clave:</span>
+                                <ul class="list-disc list-inside ml-1 text-stone-600">
+                                    <li><span class="font-medium">NYU Stern:</span> El "Center for Sustainable Business" se enfoca en el "ROI de la Sostenibilidad".</li>
+                                    <li><span class="font-medium">LBS:</span> Fuerte enfoque en Gobernanza Corporativa y cómo las métricas ESG son demandadas por los inversores.</li>
+                                </ul>
+                            </div>
+                            <div class="border border-stone-200 rounded-lg p-6">
+                                <h4 class="text-xl font-bold mb-2">Innovación en Modelos de Negocio Sostenibles</h4>
+                                <p class="mb-4 text-stone-600">Más allá del reporte, este modelo se basa en el "system thinking". Desafía a los estudiantes a diseñar nuevos modelos de negocio (ej. economía circular, "net-positive") que resuelvan problemas sistémicos, viendo la sostenibilidad como una fuente de innovación y ventaja competitiva.</p>
+                                <span class="font-semibold text-sm text-stone-800">Casos de Uso Clave:</span>
+                                <ul class="list-disc list-inside ml-1 text-stone-600">
+                                    <li><span class="font-medium">INSEAD:</span> El "Hoffmann Global Institute" integra la sostenibilidad en casos de estrategia y emprendimiento.</li>
+                                    <li><span class="font-medium">Stanford GSB:</span> Énfasis en el "systems-level change" y el diseño de soluciones escalables.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <h3 class="text-2xl font-semibold mb-6">Enfoque de Integración Diferenciado (Sostenibilidad)</h3>
+                        <p class="text-stone-700 mb-6">La profundidad del análisis de sostenibilidad debe variar según el rol que el egresado desempeñará en la organización.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="bg-green-50 rounded-lg p-6">
+                                <h4 class="text-lg font-bold text-green-900 mb-2">MBM (Jump Start)</h4>
+                                <p class="text-green-800">El enfoque es <span class="font-bold">fundamentos y reporte</span>. Entender los marcos (GRI, SASB), cómo se elabora un reporte de ESG e identificar el "greenwashing". <br><b class="mt-2 block">Meta: Aprender a "medir y reportar".</b></p>
+                            </div>
+                            <div class="bg-stone-100 rounded-lg p-6">
+                                <h4 class="text-lg font-bold text-stone-900 mb-2">M. Business Analytics (Data Leaders)</h4>
+                                <p class="text-stone-800">El enfoque es <span class="font-bold">Data Science para Sostenibilidad</span>. Modelar el riesgo climático, optimizar la cadena de suministro verde y aplicar analítica para la materialidad de ESG. <br><b class="mt-2 block">Meta: Aprender a "modelar el impacto".</b></p>
+                            </div>
+                            <div class="bg-stone-800 text-white rounded-lg p-6">
+                                <h4 class="text-lg font-bold text-stone-100 mb-2">MBA (Strategic Leaders)</h4>
+                                <p class="text-stone-200">El enfoque es la <span class="font-bold">inversión y nuevos modelos de negocio</span>. Liderar fondos de impacto, alinear incentivos financieros con ESG y crear nuevos ventures sostenibles. <br><b class="mt-2 block">Meta: Aprender a "capitalizar y transformar".</b></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="content-power-skills" class="pillar-content space-y-12 hidden">
+                    <div class="p-6 md:p-8 bg-white rounded-lg shadow-lg">
+                        <h2 class="text-3xl font-bold mb-4 text-blue-700">Pilar 3: Power Skills</h2>
+                        <p class="text-lg text-stone-700 mb-8">
+                            Las "Power Skills" (antes "soft skills") son el sistema operativo del liderazgo. La integración moderna va más allá de talleres aislados; se enfoca en la evaluación basada en evidencia y la práctica deliberada en contextos de alta presión (simulaciones, VR) y alta complejidad (liderazgo de equipos multiculturales).
+                        </p>
+
+                        <h3 class="text-2xl font-semibold mb-6">Modelos de Integración</h3>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+                            <div class="border border-stone-200 rounded-lg p-6">
+                                <h4 class="text-xl font-bold mb-2">Desarrollo de Liderazgo Basado en Evidencia</h4>
+                                <p class="mb-4 text-stone-600">Este modelo trata el liderazgo como una ciencia. Utiliza evaluaciones psicométricas (ej. Hogan, MBTI), analítica de personas y bucles de retroalimentación de 360° para que los estudiantes entiendan objetivamente sus fortalezas y debilidades, y creen planes de desarrollo personal.</p>
+                                <span class="font-semibold text-sm text-stone-800">Casos de Uso Clave:</span>
+                                <ul class="list-disc list-inside ml-1 text-stone-600">
+                                    <li><span class="font-medium">Yale SOM:</span> Fuerte énfasis en psicometría y retroalimentación estructurada en los "learning teams".</li>
+                                    <li><span class="font-medium">Chicago Booth:</span> "Lead" program que utiliza datos para informar el desarrollo del liderazgo.</li>
+                                </ul>
+                            </div>
+                            <div class="border border-stone-200 rounded-lg p-6">
+                                <h4 class="text-xl font-bold mb-2">Pedagogía de Alto Impacto (Simulación y VR)</h4>
+                                <p class="mb-4 text-stone-600">Este enfoque pone a los estudiantes en escenarios realistas de alta presión para practicar habilidades. Incluye simulaciones de negociación avanzada, gestión de crisis en VR (Realidad Virtual) y liderazgo de equipos en entornos ambiguos.</p>
+                                <span class="font-semibold text-sm text-stone-800">Casos de Uso Clave:</span>
+                                <ul class="list-disc list-inside ml-1 text-stone-600">
+                                    <li><span class="font-medium">IMD:</span> Uso de simulaciones de VR para gestión de crisis y liderazgo en entornos disruptivos.</li>
+                                    <li><span class="font-medium">IESE:</span> Pedagogía basada en simulación para negociación y toma de decisiones éticas.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <h3 class="text-2xl font-semibold mb-6">Enfoque de Integración Diferenciado (Power Skills)</h3>
+                        <p class="text-stone-700 mb-6">Las "Power Skills" requeridas son radicalmente diferentes para un analista que para un CEO; la pedagogía debe reflejarlo.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="bg-blue-50 rounded-lg p-6">
+                                <h4 class="text-lg font-bold text-blue-900 mb-2">MBM (Jump Start)</h4>
+                                <p class="text-blue-800">El enfoque es en <span class="font-bold">habilidades fundacionales</span>. Comunicación efectiva, trabajo en equipo multicultural, mentalidad de crecimiento y autogestión. <br><b class="mt-2 block">Meta: Aprender a "colaborar y crecer".</b></p>
+                            </div>
+                            <div class="bg-stone-100 rounded-lg p-6">
+                                <h4 class="text-lg font-bold text-stone-900 mb-2">M. Business Analytics (Data Leaders)</h4>
+                                <p class="text-stone-800">El enfoque es la <span class="font-bold">"última milla" analítica</span>. Storytelling con datos, influencia sin autoridad y traducción de insights técnicos a estrategia. <br><b class="mt-2 block">Meta: Aprender a "traducir e influir".</b></p>
+                            </div>
+                            <div class="bg-stone-800 text-white rounded-lg p-6">
+                                <h4 class="text-lg font-bold text-stone-100 mb-2">MBA (Strategic Leaders)</h4>
+                                <p class="text-stone-200">El enfoque es el <span class="font-bold">liderazgo de alta complejidad</span>. Gestión de crisis, negociación avanzada, inteligencia emocional (EQ) en C-Suite y liderazgo de la transformación. <br><b class="mt-2 block">Meta: Aprender a "liderar e inspirar".</b></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="visualizacion" class="mt-16">
+                <div class="p-6 md:p-8 bg-white rounded-lg shadow-lg">
+                    <h2 class="text-3xl font-bold mb-4 text-center">Visualización: Enfoque Estratégico por Programa</h2>
+                    <p class="text-lg text-stone-700 mb-8 max-w-3xl mx-auto text-center">
+                        Esta visualización sintetiza cómo la intensidad de cada pilar (IA, Sostenibilidad, Power Skills) debe ajustarse estratégicamente para cada programa. Seleccione un programa para ver su perfil de enfoque curricular.
+                    </p>
+                    
+                    <div class="w-full max-w-xs mx-auto mb-6">
+                        <label for="program-selector" class="block text-sm font-medium text-stone-700 mb-2">Seleccione un Programa:</label>
+                        <select id="program-selector" class="w-full rounded-md border-stone-300 shadow-sm focus:border-amber-500 focus:ring-amber-500">
+                            <option value="mba" selected>MBA (Strategic Leaders)</option>
+                            <option value="analytics">M. Business Analytics (Data Leaders)</option>
+                            <option value="mbm">MBM (Jump Start)</option>
+                        </select>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="program-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            const navButtons = document.querySelectorAll('.nav-button');
+            const contentPanes = document.querySelectorAll('.pillar-content');
+
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetPillar = button.dataset.pillar;
+
+                    navButtons.forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    button.classList.add('active');
+
+                    contentPanes.forEach(pane => {
+                        if (pane.id === `content-${targetPillar}`) {
+                            pane.classList.remove('hidden');
+                        } else {
+                            pane.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            const wrapText = (ctx, text, maxWidth) => {
+                let words = text.split(' ');
+                let lines = [];
+                let currentLine = words[0];
+                for (let i = 1; i < words.length; i++) {
+                    let word = words[i];
+                    let width = ctx.measureText(currentLine + " " + word).width;
+                    if (width < maxWidth) {
+                        currentLine += " " + word;
+                    } else {
+                        lines.push(currentLine);
+                        currentLine = word;
+                    }
+                }
+                lines.push(currentLine);
+                return lines;
+            };
+
+            const chartData = {
+                labels: ['Inteligencia Artificial', 'Sostenibilidad', 'Power Skills'],
+                mba: {
+                    label: 'MBA (Liderazgo Estratégico)',
+                    data: [8, 9, 10],
+                    backgroundColor: 'rgba(56, 51, 49, 0.2)',
+                    borderColor: 'rgba(56, 51, 49, 1)',
+                },
+                analytics: {
+                    label: 'M. Analytics (Líderes de Datos)',
+                    data: [9, 7, 7],
+                    backgroundColor: 'rgba(214, 211, 209, 0.4)',
+                    borderColor: 'rgba(87, 83, 78, 1)',
+                },
+                mbm: {
+                    label: 'MBM (Fundamentos)',
+                    data: [6, 5, 9],
+                    backgroundColor: 'rgba(253, 230, 138, 0.3)',
+                    borderColor: 'rgba(217, 119, 6, 1)',
+                }
+            };
+
+            const ctx = document.getElementById('program-chart').getContext('2d');
+            let programChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: chartData.mba.label,
+                        data: chartData.mba.data,
+                        fill: true,
+                        backgroundColor: chartData.mba.backgroundColor,
+                        borderColor: chartData.mba.borderColor,
+                        pointBackgroundColor: chartData.mba.borderColor,
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: chartData.mba.borderColor
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    scales: {
+                        r: {
+                            angleLines: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            pointLabels: {
+                                font: {
+                                    size: 13,
+                                    weight: '500'
+                                },
+                                color: '#44403c',
+                                callback: function(label) {
+                                    const maxWidth = this.chart.width * 0.25; 
+                                    return wrapText(this.chart.ctx, label, maxWidth);
+                                }
+                            },
+                            ticks: {
+                                beginAtZero: true,
+                                max: 10,
+                                min: 0,
+                                stepSize: 2,
+                                backdropColor: 'rgba(255, 255, 255, 0.75)',
+                                color: '#78716c'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    weight: '600'
+                                },
+                                color: '#1c1917'
+                            }
+                        },
+                        tooltip: {
+                            enabled: true,
+                            backgroundColor: '#1c1917',
+                            titleFont: {
+                                weight: 'bold'
+                            },
+                            bodyFont: {
+                                size: 13
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.r !== null) {
+                                        label += context.parsed.r + ' (de 10)';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const selector = document.getElementById('program-selector');
+            selector.addEventListener('change', (e) => {
+                const selectedProgram = e.target.value;
+                let newData;
+                if (selectedProgram === 'mba') {
+                    newData = chartData.mba;
+                } else if (selectedProgram === 'analytics') {
+                    newData = chartData.analytics;
+                } else {
+                    newData = chartData.mbm;
+                }
+                
+                programChart.data.datasets[0].label = newData.label;
+                programChart.data.datasets[0].data = newData.data;
+                programChart.data.datasets[0].backgroundColor = newData.backgroundColor;
+                programChart.data.datasets[0].borderColor = newData.borderColor;
+                programChart.data.datasets[0].pointBackgroundColor = newData.borderColor;
+                programChart.data.datasets[0].pointHoverBorderColor = newData.borderColor;
+                programChart.update();
+            });
+        });
+    </script>
+</body>
+</html>
+
